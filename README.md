@@ -2,7 +2,7 @@
 
 Never waste leftover weekly tokens again.
 
-**token-pincher** is an ultra-lightweight skill for **Claude Code**, **Codex**, and **Antigravity**. It **auto-detects your weekly quota reset time** and remaining quota on its own, **automatically re-anchors if your reset date changes**, asks you **once** what to burn the final 6 hours on, schedules the sprint natively, saves progress incrementally, and **hard-halts 5 minutes before reset** so your fresh weekly quota stays untouched.
+**token-pincher** is an ultra-lightweight skill for **Claude Code**, **Codex**, and **Antigravity** (macOS, Windows, and Linux). It **auto-detects your weekly quota reset time** and remaining quota on its own, explains **Cloud vs. Local** tradeoffs in plain English, **automatically re-anchors if your reset date changes**, asks you **once** what to burn the final 6 hours on, schedules natively, saves progress incrementally, and **hard-halts 5 minutes before reset** so your fresh weekly quota stays untouched.
 
 ## Install (1 Command)
 
@@ -26,12 +26,15 @@ Say:
 Run token-pincher
 ```
 
-It automatically reads your weekly reset time and picks up any future reset-date shifts:
+It automatically detects your weekly reset time:
 - **Antigravity:** via `agy usage --json`
 - **Codex:** via `~/.codex/sessions/` rate-limit telemetry (`secondary.resets_at`)
 - **Claude Code:** via `~/.claude.json` (`seven_day.resets_at`, or `/usage` if stale)
 
-Before every scheduled sprint starts, a built-in **Drift Guard** re-checks the live reset time: if your reset date shifted later (or rolled over early), it automatically reschedules to the new 6-hour window instead of burning at the wrong time; if it shifted inside the window, it dynamically updates the hard-stop timer so fresh weekly quota stays untouched.
+## Cloud vs. Local (Explained Upfront When Scheduling)
+
+- **Cloud (Claude Cloud `/schedule`, Codex Cloud Automations):** runs even with your laptop closed or off and commits to a GitHub branch/PR. Tradeoff: only sees pushed GitHub repos (no local files, local DBs, or local MCPs) and cannot detect weekly reset-date drift while your machine stays offline.
+- **Local (Antigravity, Desktop schedulers, or `launchd` / `schtasks` / `crontab`):** full access to local files, DBs, MCPs, and live **Drift Guard** auto-reanchoring whenever your reset date shifts. Tradeoff: your machine needs to stay awake during the 6-hour sprint window.
 
 ## License
 
