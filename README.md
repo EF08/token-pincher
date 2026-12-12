@@ -2,7 +2,7 @@
 
 Never waste leftover weekly tokens again.
 
-**token-pincher** is an ultra-lightweight skill for **Claude Code**, **Codex**, and **Antigravity**. It asks you **once** when your weekly quota resets and what you want to burn leftover tokens on, schedules an automated sprint for the **final 6 hours** before reset, saves progress incrementally, and **hard-halts 5 minutes before reset** so your fresh weekly quota stays untouched.
+**token-pincher** is an ultra-lightweight skill for **Claude Code**, **Codex**, and **Antigravity**. It **auto-detects your weekly quota reset time** and remaining quota on its own, asks you **once** what you want to burn the final 6 hours on, schedules the sprint natively, saves progress incrementally, and **hard-halts 5 minutes before reset** so your fresh weekly quota stays untouched.
 
 ## Install (1 Command)
 
@@ -26,11 +26,12 @@ Say:
 Run token-pincher
 ```
 
-It asks two things once:
-1. When your weekly quota resets (and one-time vs. weekly)
-2. What to burn the last 6 hours of tokens on (task, repo/folder, guardrails)
+It automatically reads your weekly reset time:
+- **Antigravity:** via `agy usage --json`
+- **Codex:** via `~/.codex/sessions/` rate-limit telemetry (`secondary.resets_at`)
+- **Claude Code:** via `~/.claude.json` (`seven_day.resets_at`, or `/usage` if stale)
 
-Then it schedules the sprint natively for your agent, saves every chunk incrementally (so hitting 100% quota loses nothing), and halts cleanly before reset kicks in.
+Then it shows your exact 6-hour sprint window, asks one question (what to burn the tokens on), schedules the sprint natively, persists every chunk incrementally, and hard-halts cleanly before reset kicks in.
 
 ## License
 

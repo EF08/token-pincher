@@ -1,39 +1,47 @@
 ---
 name: token-pincher
-description: Schedule an automated sprint during the final 6 hours before weekly quota reset to burn leftover tokens on one chosen task, then hard-halt before reset so fresh weekly quota stays untouched. Use when the user invokes token-pincher or asks to burn, deplete, or schedule leftover weekly tokens in Claude Code, Codex, or Antigravity.
+description: Auto-detect weekly quota reset time in Claude Code, Codex, or Antigravity, ask once what to burn leftover tokens on during the final 6 hours, schedule the sprint natively, and hard-halt before reset so fresh weekly quota stays untouched. Use when the user invokes token-pincher or asks to burn, deplete, or schedule leftover weekly tokens.
 ---
 
 # Token Pincher
 
-Turn unused weekly coding-agent quota into productive work during the final 6 hours before reset, then **halt** before reset takes effect so zero tokens spill into the new week.
+Auto-detect when your weekly coding-agent quota resets, burn leftover tokens productively during the final 6 hours, and **hard-halt** before reset takes effect so zero tokens spill into the new week.
 
-## 1. Ask Once
+## 1. Auto-Detect Weekly Reset & Remaining Quota (Do Not Ask)
 
-Before scheduling anything, ask **one single compact message** covering only what is missing (skip anything the user already stated; auto-detect and state their local timezone so they only confirm):
+Before asking the user anything, detect their local IANA timezone (e.g., `America/Toronto`) and find their active agent's exact **future** weekly `reset_time` (`> now`) plus remaining quota:
 
-1. **Reset time:** What day and time does your weekly quota reset (and one-time or every week)?
-2. **Burn target:** What exact task, repo/folder, and guardrails should I spend the final 6 hours on?
+- **Antigravity:** Run `agy usage --json`. Read `command.data.groups[].buckets[]` where `window == "weekly"` for the active model group (or the weekly bucket with a non-empty future `reset_time`) to get `reset_time` and `remaining_fraction`.
+- **Codex:** Scan recent `*.jsonl` files under `~/.codex/sessions/` (newest first) for the latest `token_count` event with a non-null, future `payload.rate_limits.secondary.resets_at` (Unix epoch seconds, `window_minutes == 10080`) and `used_percent`.
+- **Claude Code:** Read `~/.claude.json` -> `cachedUsageUtilization.utilization.seven_day.resets_at` (ISO-8601) and `utilization`. If missing or stale (`<= now`), check any active `statusLine` JSON cache or ask the user to run `/usage` once so Claude Code refreshes the cache.
+
+**Fallback:** Only ask the user for their reset day/time if auto-detection fails or only finds a past timestamp.
+
+*Done when:* a verified future `reset_time` (converted to the user's local IANA timezone) and remaining % are known, or fallback is triggered.
+
+## 2. Compute the Exact Window & Ask Once
+
+Compute:
+- `start_time = reset_time - 6 hours`
+- `hard_stop = reset_time - 5 minutes` (5-minute buffer ensures in-flight turns finish before reset)
+
+If already inside the final 6 hours, set `start_time = now` (confirm before starting immediately; if `weekly`, also schedule next week's run).
+
+Send **one compact message** showing the auto-detected reset time, remaining quota, and sprint window (`start_time` -> `hard_stop`), then ask **only what is missing** (skip if already provided):
+
+> What exact task, repo/folder, guardrails, and cadence (one-time or weekly) should I burn these leftover tokens on?
 
 Wait for the user's reply. Never ask multi-round follow-ups unless a guardrail is genuinely ambiguous.
 
-*Done when:* reset timestamp (with IANA timezone, e.g., `America/Toronto`), recurrence (`one-shot` or `weekly`), burn task, working path, and guardrails are confirmed.
-
-## 2. Compute the Exact Window
-
-- `start_time = reset_time - 6 hours`
-- `hard_stop = reset_time - 5 minutes` (5-minute buffer guarantees in-flight turns finish before reset)
-
-If the user is already inside the final 6 hours, confirm and start immediately (if `weekly`, also schedule next week's recurring run).
-
-*Done when:* exact `start_time`, `hard_stop`, and IANA timezone are computed.
+*Done when:* burn task, working path, guardrails, and cadence (`one-shot` or `weekly`) are confirmed.
 
 ## 3. Schedule Natively for the Active Agent
 
 Use whichever scheduler belongs to the running agent:
 
 - **Antigravity:** Call the built-in `schedule` tool with `CronExpression` for `start_time` (local wall-clock minute/hour/day-of-month/month for one-shot, or day-of-week for weekly), `ExactTiming: true`, `IsDaemon: true`, and `MaxIterations: 1` for one-shot (omit for weekly). Cancel via `manage_task`.
-- **Claude Code:** Use native scheduled tasks (`/schedule` or `CronCreate`) if available; otherwise register one OS scheduler job (`schtasks` on Windows, `launchd` on macOS, `crontab` on Linux) that launches `claude -p "<burn prompt>"` in the target directory at `start_time` with an OS timeout killing the process at `hard_stop`.
-- **Codex:** Use native Codex Automations if available; otherwise register one OS scheduler job (`schtasks` / `launchd` / `crontab`) that launches `codex exec "<burn prompt>"` in the target directory at `start_time` with an OS timeout killing the process at `hard_stop`.
+- **Claude Code:** Use native scheduled tasks (`/schedule` or `CronCreate`) if available; otherwise register one OS scheduler job (`schtasks` on Windows, `launchd` on macOS, `crontab` on Linux) launching `claude -p "<burn prompt>"` in the target directory at `start_time` with an OS timeout killing the process at `hard_stop`.
+- **Codex:** Use native Codex Automations if available; otherwise register one OS scheduler job (`schtasks` / `launchd` / `crontab`) launching `codex exec "<burn prompt>"` in the target directory at `start_time` with an OS timeout killing the process at `hard_stop`.
 
 Always include the exact cancel command or task ID when confirming the schedule.
 
@@ -48,4 +56,4 @@ Every scheduled burn prompt must explicitly enforce all four rules:
 3. **HARD HALT at `hard_stop` (`reset_time - 5 min`):** begin final wrap-up at `hard_stop`, write a concise summary of completed work, and stop cleanly before `reset_time` so fresh weekly quota is untouched.
 4. **Stay strictly within guardrails:** never push to `main`, send external emails/messages, or run destructive commands unless explicitly authorized by the user.
 
-*Done when:* the scheduled prompt contains the exact `hard_stop` timestamp, timezone, incremental persistence rule, and user guardrails.
+*Done when:* the scheduled prompt contains the exact `hard_stop` timestamp, IANA timezone, incremental persistence rule, and user guardrails.
