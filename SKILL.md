@@ -29,7 +29,7 @@ If an existing `token-pincher` schedule is already active and `reset_time` has c
 
 If already inside the final 6 hours, set `start_time = now` (confirm before launching immediately; if `weekly`, also keep recurring tracking active).
 
-Send **one compact message** showing the auto-detected reset time, remaining quota, and sprint window (`start_time` -> `hard_stop`), then ask **only what is missing** (skip anything already provided):
+Send **one compact message** that opens with a crisp 1-2 sentence plain-English intro explaining what Token Pincher does (it schedules an automated sprint during the last 6 hours before your weekly quota resets to put leftover tokens to work, saves progress incrementally so hitting 100% loses nothing, and hard-stops 5 minutes before reset so fresh weekly quota stays untouched; nothing is scheduled until you reply). Then show the auto-detected reset time, remaining quota, and sprint window (`start_time` -> `hard_stop`), and ask **only what is missing** (skip anything already provided):
 
 1. **Burn target:** What exact task, repo/folder, guardrails, and cadence (`one-time` or `weekly`) should I spend these leftover tokens on?
 2. **Where to run (always explain this tradeoff in clear, plain English):**
