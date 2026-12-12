@@ -2,7 +2,7 @@
 
 Never waste leftover weekly tokens again.
 
-**token-pincher** is an ultra-lightweight skill for **Claude Code**, **Codex**, and **Antigravity** (macOS, Windows, and Linux). It **auto-detects your weekly quota reset time** and remaining quota on its own, explains **Cloud vs. Local** tradeoffs in plain English, **automatically re-anchors if your reset date changes**, asks you **once** what to burn the final 6 hours on, schedules natively, saves progress incrementally, and **hard-halts 5 minutes before reset** so your fresh weekly quota stays untouched.
+**token-pincher** is an ultra-lightweight skill for **Claude Code**, **Codex**, and **Antigravity** (macOS, Windows, and Linux). It **auto-detects your weekly quota reset time** and remaining quota on its own, explains **Cloud vs. Local** tradeoffs in plain English, **automatically re-anchors if your reset date changes**, asks you **once** what to burn the final 6 hours on, fans out parallel subagents/teams when useful to maximize real output before the cutoff, saves progress incrementally, and **hard-halts 5 minutes before reset** so your fresh weekly quota stays untouched.
 
 ## Install (1 Command)
 

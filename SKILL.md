@@ -60,12 +60,13 @@ Always include the exact cancel command or task ID, plus the branch/PR target (f
 
 ## 4. Embed the Hybrid Drift Guard & Hard-Halt Contract in Every Scheduled Prompt
 
-Every scheduled burn prompt must explicitly enforce all five rules:
+Every scheduled burn prompt must explicitly enforce all six rules:
 
 1. **Hybrid Drift Guard (before burning anything):** Try Step 1 live auto-detection. If local quota telemetry is available and `reset_time - now > 6 hours 15 min` (reset moved later or already rolled into a fresh week), **do not burn**: reschedule/update the job to the new `reset_time - 6 hours` and stop immediately; if shifted inside the window, recompute `hard_stop = live reset_time - 5 minutes`. If running inside a Cloud VM without local quota telemetry, skip rescheduling and strictly enforce the baked-in UTC `hard_stop`.
 2. **Check wall-clock time before every mini-batch** (in the user's IANA timezone and UTC).
-3. **Persist incrementally** after each small unit of work (local files, commits, DB writes on Local; branch commits/PR updates on Cloud) so hitting 100% quota mid-run loses zero work.
-4. **HARD HALT at `hard_stop` (`reset_time - 5 min`):** begin final wrap-up at `hard_stop`, write a concise summary of completed work, and stop cleanly before `reset_time` so fresh weekly quota is untouched.
-5. **Stay strictly within guardrails:** never push directly to `main`, send external emails/messages, or run destructive commands unless explicitly authorized by the user.
+3. **Fan out in parallel to maximize throughput:** When the task splits cleanly into independent chunks (separate modules, test suites, research cohorts, bug sweeps, or review angles) and meaningful weekly quota remains, run parallel subagents/teams natively (`Agent` / Agent Teams in Claude Code, parallel subagents in Codex, parallel `invoke_subagent` or `run_workflow` in Antigravity) with non-overlapping file ownership or isolated worktrees so you complete as much real work as possible before the cutoff. Keep parallelism purposeful (no duplicate or junk work) and stop spawning new workers 15 minutes before `hard_stop` so every in-flight subagent finishes and merges cleanly before `reset_time`.
+4. **Persist incrementally** after each small unit of work (local files, commits, DB writes on Local; branch commits/PR updates on Cloud) so hitting 100% quota mid-run loses zero work.
+5. **HARD HALT at `hard_stop` (`reset_time - 5 min`):** begin final wrap-up at `hard_stop`, ensure all child agents have stopped, write a concise summary of completed work, and stop cleanly before `reset_time` so fresh weekly quota is untouched.
+6. **Stay strictly within guardrails:** never push directly to `main`, send external emails/messages, or run destructive commands unless explicitly authorized by the user.
 
-*Done when:* the scheduled prompt contains the Hybrid Drift Guard, exact UTC + IANA `hard_stop` timestamp, incremental persistence rule, and user guardrails.
+*Done when:* the scheduled prompt contains the Hybrid Drift Guard, parallel fan-out & drain rule, exact UTC + IANA `hard_stop` timestamp, incremental persistence rule, and user guardrails.
